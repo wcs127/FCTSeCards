@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>弗傳慈心 線上祝福賀卡製作</title>
+    <link rel="icon" type="image/png" href="fctslogo.png">
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts: Noto Sans TC 與 Noto Serif TC -->
@@ -93,12 +94,8 @@
         <!-- 頂部品牌標題區 -->
         <header class="text-center mb-8">
             <div class="inline-flex items-center gap-3 bg-white/85 backdrop-blur-sm px-5 py-2 rounded-full shadow-sm border border-amber-200/70 mb-4">
-                <!-- 內嵌 FCTS 愛心徽章 SVG -->
-                <svg class="w-8 h-8 drop-shadow-sm" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M50 88 C50 88 10 62 10 32 C10 15 24 6 37 6 C44 6 48 10 50 14 C52 10 56 6 63 6 C76 6 90 15 90 32 C90 62 50 88 50 88 Z" fill="#C8232C"/>
-                    <path d="M35 72 C18 55 18 28 36 18 C43 14 48 18 50 24 C53 16 63 13 72 19 C60 19 52 24 49 32 C46 25 39 22 33 26 C22 33 23 52 35 72 Z" fill="#FFFFFF" opacity="0.95"/>
-                    <text x="51" y="56" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, sans-serif" font-weight="900" font-style="italic" font-size="27" letter-spacing="-1">FCTS</text>
-                </svg>
+                <!-- FCTS 官方愛心 Logo -->
+                <img src="fctslogo.png" alt="FCTS 弗傳慈心 Logo" class="w-8 h-8 object-contain drop-shadow-sm">
                 <span class="text-sm sm:text-base font-bold text-fcts-darkRed tracking-wide">
                     弗傳慈心社會福利慈善事業基金會 × 儲蓄互助社
                 </span>
@@ -356,8 +353,39 @@
             context.closePath();
         }
 
-        // 繪製 FCTS 愛心徽章
+        // 載入官方圖檔資源（fctslogo.png 與 kuaikuai.png）
+        const assets = {
+            logo: new Image(),
+            kuaiKuai: new Image(),
+            logoReady: false,
+            kuaiKuaiReady: false
+        };
+        assets.logo.onload = () => {
+            assets.logoReady = true;
+            renderCard();
+        };
+        assets.kuaiKuai.onload = () => {
+            assets.kuaiKuaiReady = true;
+            renderCard();
+        };
+        assets.logo.src = 'fctslogo.png';
+        assets.kuaiKuai.src = 'kuaikuai.png';
+
+        // 繪製 FCTS 愛心徽章（優先使用官方 fctslogo.png，未載入時使用向量備援）
         function drawFctsHeartBadge(context, cx, cy, size) {
+            if (assets.logoReady && assets.logo.naturalWidth > 0) {
+                context.save();
+                context.shadowColor = 'rgba(0, 0, 0, 0.22)';
+                context.shadowBlur = 10;
+                context.shadowOffsetY = 4;
+                const aspect = assets.logo.naturalWidth / assets.logo.naturalHeight;
+                const drawW = aspect >= 1 ? size : size * aspect;
+                const drawH = aspect >= 1 ? size / aspect : size;
+                context.drawImage(assets.logo, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+                context.restore();
+                return;
+            }
+
             context.save();
             context.translate(cx, cy);
             const scale = size / 100;
@@ -412,8 +440,23 @@
             context.restore();
         }
 
-        // 繪製可愛 Q 版快快（荔枝吉祥物）
+        // 繪製可愛 Q 版快快（優先使用官方 kuaikuai.png，未載入時使用向量備援）
         function drawKuaiKuai(context, cx, cy, scale = 1, pose = 'normal') {
+            if (assets.kuaiKuaiReady && assets.kuaiKuai.naturalWidth > 0) {
+                context.save();
+                context.translate(cx, cy);
+                context.shadowColor = 'rgba(0, 0, 0, 0.24)';
+                context.shadowBlur = 18;
+                context.shadowOffsetY = 10;
+                const drawSize = 355 * scale;
+                const aspect = assets.kuaiKuai.naturalWidth / assets.kuaiKuai.naturalHeight;
+                const drawW = aspect >= 1 ? drawSize : drawSize * aspect;
+                const drawH = aspect >= 1 ? drawSize / aspect : drawSize;
+                context.drawImage(assets.kuaiKuai, -drawW / 2, -drawH / 2 - 12 * scale, drawW, drawH);
+                context.restore();
+                return;
+            }
+
             context.save();
             context.translate(cx, cy);
             context.scale(scale, scale);
@@ -1309,11 +1352,15 @@
 
         // 下載賀卡 PNG
         document.getElementById('download-btn').addEventListener('click', () => {
-            const link = document.createElement('a');
-            link.download = `弗傳慈心賀卡_${state.template}.png`;
-            link.href = cardCanvas.toDataURL('image/png');
-            link.click();
-            showToast('賀卡圖片已開始下載！', '🎉');
+            try {
+                const link = document.createElement('a');
+                link.download = `弗傳慈心賀卡_${state.template}.png`;
+                link.href = cardCanvas.toDataURL('image/png');
+                link.click();
+                showToast('賀卡圖片已開始下載！', '🎉');
+            } catch (err) {
+                showToast('本機直接開啟時瀏覽器限制匯出，請使用 GitHub Pages 線上版下載', '⚠️');
+            }
         });
 
         // 複製祝福文字（支援 iframe 相容寫法）

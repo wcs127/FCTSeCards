@@ -31,9 +31,11 @@
 
 ```text
 FCTSeCards/
-├── index.html   # 主程式（HTML + Tailwind CSS CDN + Canvas 繪製邏輯）
-├── README.md    # 專案說明文件
-└── .gitignore   # Git 忽略清單
+├── index.html     # 主程式（HTML + Tailwind CSS CDN + Canvas 繪製邏輯）
+├── fctslogo.png   # 弗傳慈心官方愛心 Logo（頁首、favicon 與賀卡徽章）
+├── kuaikuai.png   # 快快吉祥物官方圖檔（賀卡主角插圖）
+├── README.md      # 專案說明文件
+└── .gitignore     # Git 忽略清單
 ```
 
 ## 本機使用方式
