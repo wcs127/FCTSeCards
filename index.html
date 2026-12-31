@@ -1,0 +1,1392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>弗傳慈心 線上祝福賀卡製作</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts: Noto Sans TC 與 Noto Serif TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                    },
+                    colors: {
+                        fcts: {
+                            red: '#C8232C',
+                            darkRed: '#8F161D',
+                            orange: '#E86A33',
+                            gold: '#F2B705',
+                            lightGold: '#FFF3C4',
+                            cream: '#FDF8F2',
+                            warmGray: '#5C4D46'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸與背景粒子畫布樣式 */
+        body {
+            background-color: #FDF8F2;
+            background-image: radial-gradient(#F3DFC8 1px, transparent 1px);
+            background-size: 24px 24px;
+            color: #4A3728;
+        }
+
+        #bg-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 預覽區陰影與圓角 */
+        .canvas-wrapper {
+            box-shadow: 0 20px 45px -12px rgba(143, 22, 29, 0.25), 0 0 0 1px rgba(242, 183, 5, 0.35);
+            transition: transform 0.25s ease;
+        }
+
+        /* 版型選擇按鈕選中狀態 */
+        .template-btn.active {
+            border-color: #C8232C;
+            background-color: #FFF5F5;
+            box-shadow: 0 4px 12px rgba(200, 35, 44, 0.18);
+            transform: translateY(-2px);
+        }
+
+        /* Toast 動畫 */
+        @keyframes slideUpFade {
+            0% { opacity: 0; transform: translate(-50%, 16px); }
+            15% { opacity: 1; transform: translate(-50%, 0); }
+            85% { opacity: 1; transform: translate(-50%, 0); }
+            100% { opacity: 0; transform: translate(-50%, -10px); }
+        }
+        .toast-show {
+            animation: slideUpFade 2.6s ease forwards;
+        }
+
+        /* 自訂滑桿樣式 */
+        input[type="range"] {
+            accent-color: #C8232C;
+        }
+    </style>
+</head>
+<body class="min-h-screen relative overflow-x-hidden">
+    <!-- 背景動態節慶粒子畫布（雪花/金粉） -->
+    <canvas id="bg-particles"></canvas>
+
+    <!-- 主要內容容器 -->
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        
+        <!-- 頂部品牌標題區 -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-3 bg-white/85 backdrop-blur-sm px-5 py-2 rounded-full shadow-sm border border-amber-200/70 mb-4">
+                <!-- 內嵌 FCTS 愛心徽章 SVG -->
+                <svg class="w-8 h-8 drop-shadow-sm" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M50 88 C50 88 10 62 10 32 C10 15 24 6 37 6 C44 6 48 10 50 14 C52 10 56 6 63 6 C76 6 90 15 90 32 C90 62 50 88 50 88 Z" fill="#C8232C"/>
+                    <path d="M35 72 C18 55 18 28 36 18 C43 14 48 18 50 24 C53 16 63 13 72 19 C60 19 52 24 49 32 C46 25 39 22 33 26 C22 33 23 52 35 72 Z" fill="#FFFFFF" opacity="0.95"/>
+                    <text x="51" y="56" text-anchor="middle" fill="#FFFFFF" font-family="Arial Black, sans-serif" font-weight="900" font-style="italic" font-size="27" letter-spacing="-1">FCTS</text>
+                </svg>
+                <span class="text-sm sm:text-base font-bold text-fcts-darkRed tracking-wide">
+                    弗傳慈心社會福利慈善事業基金會 × 儲蓄互助社
+                </span>
+            </div>
+
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black text-fcts-darkRed tracking-tight drop-shadow-sm mb-3">
+                弗傳慈心 線上祝福賀卡製作
+            </h1>
+            <p class="text-fcts-warmGray text-sm sm:text-base lg:text-lg max-w-2xl mx-auto">
+                挑選喜歡的快快賀卡，寫下您的溫暖祝福，一鍵下載分享給親友！
+            </p>
+
+            <!-- 節慶粒子開關 -->
+            <div class="mt-4 flex justify-center">
+                <button id="toggle-particles-btn" class="inline-flex items-center gap-2 text-xs sm:text-sm font-medium bg-white/80 hover:bg-white text-fcts-warmGray px-4 py-1.5 rounded-full border border-amber-200 shadow-sm transition cursor-pointer">
+                    <span id="particle-icon">✨</span>
+                    <span id="particle-text">關閉背景節慶特效</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主體雙欄排版：左側預覽 + 右側編輯 -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- 左側：賀卡即時預覽區 -->
+            <section class="lg:col-span-6 xl:col-span-7 flex flex-col items-center lg:sticky lg:top-6">
+                <div class="w-full max-w-[540px] bg-white/75 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-xl border border-amber-200/80">
+                    <div class="flex items-center justify-between mb-3 px-1">
+                        <span class="text-sm font-bold text-fcts-darkRed flex items-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            即時預覽
+                        </span>
+                        <span id="canvas-size-badge" class="text-xs font-medium bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+                            直式卡片 (3:4)
+                        </span>
+                    </div>
+
+                    <!-- Canvas 容器 -->
+                    <div class="canvas-wrapper rounded-2xl overflow-hidden bg-amber-50 mx-auto w-full flex justify-center items-center">
+                        <canvas id="card-canvas" class="w-full h-auto block"></canvas>
+                    </div>
+
+                    <!-- 行動按鈕列 -->
+                    <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button id="download-btn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-fcts-red to-fcts-orange hover:from-fcts-darkRed hover:to-fcts-red text-white font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-red-900/20 transition transform active:scale-95 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            下載賀卡圖片 (PNG)
+                        </button>
+                        <button id="copy-text-btn" class="flex items-center justify-center gap-2 bg-gradient-to-r from-amber-500 to-fcts-gold hover:from-amber-600 hover:to-amber-500 text-white font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-amber-900/15 transition transform active:scale-95 cursor-pointer">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+                            複製祝福文字
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右側：樣式選擇與個人化編輯區 -->
+            <section class="lg:col-span-6 xl:col-span-5 space-y-6">
+                
+                <!-- 1. 賀卡樣式選擇區 -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg border border-amber-200/80">
+                    <h2 class="text-lg font-bold text-fcts-darkRed mb-4 flex items-center gap-2">
+                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-fcts-red text-white text-xs font-bold">1</span>
+                        選擇賀卡版型或上傳圖片
+                    </h2>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-4">
+                        <button type="button" class="template-btn active p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="christmas">
+                            <div class="text-2xl mb-1">🎄</div>
+                            <div class="text-xs font-bold text-stone-800">聖誕祝福卡</div>
+                            <div class="text-[11px] text-stone-500">聖誕樹與雪花</div>
+                        </button>
+                        <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="newyear2027">
+                            <div class="text-2xl mb-1">🏮</div>
+                            <div class="text-xs font-bold text-stone-800">2027 新年賀卡</div>
+                            <div class="text-[11px] text-stone-500">紅金燈籠煙火</div>
+                        </button>
+                        <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="square2027">
+                            <div class="text-2xl mb-1">🎈</div>
+                            <div class="text-xs font-bold text-stone-800">歡樂正方形</div>
+                            <div class="text-[11px] text-stone-500">1:1 氣球煙火</div>
+                        </button>
+                        <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="creditunion">
+                            <div class="text-2xl mb-1">🐷</div>
+                            <div class="text-xs font-bold text-stone-800">儲蓄互助社</div>
+                            <div class="text-[11px] text-stone-500">大豬公與金幣</div>
+                        </button>
+                        <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="volunteer">
+                            <div class="text-2xl mb-1">🍱</div>
+                            <div class="text-xs font-bold text-stone-800">志工送餐拜年</div>
+                            <div class="text-[11px] text-stone-500">溫暖愛心便當</div>
+                        </button>
+                        <label class="p-3 rounded-2xl border-2 border-dashed border-fcts-orange/60 bg-orange-50/50 hover:bg-orange-50 text-left transition cursor-pointer flex flex-col justify-between">
+                            <div>
+                                <div class="text-2xl mb-1">📤</div>
+                                <div class="text-xs font-bold text-fcts-orange">上傳自訂圖</div>
+                                <div class="text-[11px] text-stone-500">JPG / PNG</div>
+                            </div>
+                            <input type="file" id="upload-bg-input" accept="image/png, image/jpeg, image/webp" class="hidden">
+                        </label>
+                    </div>
+                    <div id="custom-img-status" class="hidden text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between">
+                        <span class="truncate mr-2">已套用自訂圖片</span>
+                        <button type="button" id="clear-custom-img" class="text-emerald-900 font-bold underline whitespace-nowrap cursor-pointer">恢復預設版型</button>
+                    </div>
+                </div>
+
+                <!-- 2. 個人化祝福編輯區 -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg border border-amber-200/80 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-lg font-bold text-fcts-darkRed flex items-center gap-2">
+                            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-fcts-red text-white text-xs font-bold">2</span>
+                            寫下您的專屬祝福
+                        </h2>
+                        <button type="button" id="reset-btn" class="text-xs font-medium text-stone-500 hover:text-fcts-red underline cursor-pointer">
+                            重新填寫
+                        </button>
+                    </div>
+
+                    <!-- 收件人 -->
+                    <div>
+                        <label for="input-recipient" class="block text-sm font-bold text-stone-700 mb-1.5">收件人稱呼</label>
+                        <input type="text" id="input-recipient" value="親愛的朋友" placeholder="例如：親愛的朋友、敬愛的長輩" class="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-fcts-red/40 focus:border-fcts-red transition text-sm">
+                    </div>
+
+                    <!-- 祝福賀詞 -->
+                    <div>
+                        <label for="input-message" class="block text-sm font-bold text-stone-700 mb-1.5">祝福賀詞</label>
+                        <textarea id="input-message" rows="3" placeholder="輸入想對親友說的溫暖祝福..." class="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-fcts-red/40 focus:border-fcts-red transition text-sm resize-none">聖誕快樂，溫暖同行！
+願新的一年平安健康、喜樂順心！</textarea>
+                        
+                        <!-- 快捷祝福語 -->
+                        <div class="mt-2 flex flex-wrap gap-1.5">
+                            <button type="button" class="quick-msg text-xs bg-amber-100/80 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-full transition cursor-pointer">
+                                2027 新年快樂，平安健康！
+                            </button>
+                            <button type="button" class="quick-msg text-xs bg-red-100/80 hover:bg-red-200 text-red-900 px-2.5 py-1 rounded-full transition cursor-pointer">
+                                聖誕快樂，溫暖同行！
+                            </button>
+                            <button type="button" class="quick-msg text-xs bg-orange-100/80 hover:bg-orange-200 text-orange-900 px-2.5 py-1 rounded-full transition cursor-pointer">
+                                歲歲平安，心善溫暖人間
+                            </button>
+                            <button type="button" class="quick-msg text-xs bg-yellow-100/80 hover:bg-yellow-200 text-yellow-900 px-2.5 py-1 rounded-full transition cursor-pointer">
+                                財源廣進，幸福滿滿！
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 署名 / 寄件人 -->
+                    <div>
+                        <label for="input-sender" class="block text-sm font-bold text-stone-700 mb-1.5">署名 / 寄件人</label>
+                        <input type="text" id="input-sender" value="弗傳慈心基金會 敬賀" placeholder="例如：弗傳慈心基金會 敬賀、王小明 祝福" class="w-full px-4 py-2.5 rounded-xl border border-amber-200 bg-amber-50/30 focus:bg-white focus:outline-none focus:ring-2 focus:ring-fcts-red/40 focus:border-fcts-red transition text-sm">
+                    </div>
+                </div>
+
+                <!-- 3. 文字樣式與品牌徽章設定 -->
+                <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg border border-amber-200/80 space-y-4">
+                    <h2 class="text-lg font-bold text-fcts-darkRed flex items-center gap-2">
+                        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-fcts-red text-white text-xs font-bold">3</span>
+                        文字樣式與徽章設定
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- 文字顏色 -->
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-2">文字顏色</label>
+                            <div class="flex items-center gap-2">
+                                <button type="button" class="color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer ring-2 ring-fcts-red ring-offset-1" style="background-color: #4A2511;" data-color="#4A2511" title="暖深褐"></button>
+                                <button type="button" class="color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #FFFFFF;" data-color="#FFFFFF" title="純白"></button>
+                                <button type="button" class="color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #8F161D;" data-color="#8F161D" title="喜氣紅"></button>
+                                <button type="button" class="color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #FFD54F;" data-color="#FFD54F" title="金黃色"></button>
+                                <input type="color" id="input-color-picker" value="#4A2511" class="w-7 h-7 rounded-full overflow-hidden border-0 cursor-pointer p-0 bg-transparent" title="自訂顏色">
+                            </div>
+                        </div>
+
+                        <!-- 文字位置 -->
+                        <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-2">文字位置</label>
+                            <div class="grid grid-cols-3 gap-1 bg-amber-50 p-1 rounded-xl border border-amber-200/70">
+                                <button type="button" class="pos-btn text-xs py-1.5 rounded-lg font-medium transition cursor-pointer" data-pos="top">上方</button>
+                                <button type="button" class="pos-btn text-xs py-1.5 rounded-lg font-medium transition cursor-pointer" data-pos="center">置中</button>
+                                <button type="button" class="pos-btn active text-xs py-1.5 rounded-lg font-bold bg-white shadow-sm text-fcts-darkRed transition cursor-pointer" data-pos="bottom">下方</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 文字大小滑桿 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-1">
+                            <label for="input-font-size" class="text-xs font-bold text-stone-700">文字大小</label>
+                            <span id="font-size-val" class="text-xs font-bold text-fcts-red">34 px</span>
+                        </div>
+                        <input type="range" id="input-font-size" min="22" max="50" value="34" class="w-full cursor-pointer">
+                    </div>
+
+                    <!-- 切換開關 -->
+                    <div class="pt-2 border-t border-amber-100 space-y-2.5">
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-sm font-medium text-stone-700">顯示半透明毛玻璃文字底框</span>
+                            <input type="checkbox" id="toggle-text-bg" checked class="w-5 h-5 accent-fcts-red rounded cursor-pointer">
+                        </label>
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-sm font-medium text-stone-700">顯示 FCTS 愛心徽章與品牌小字</span>
+                            <input type="checkbox" id="toggle-fcts-badge" checked class="w-5 h-5 accent-fcts-red rounded cursor-pointer">
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 頁尾版權宣告 -->
+        <footer class="mt-10 text-center text-xs text-stone-500 pb-4">
+            <p class="font-medium text-fcts-darkRed/80 mb-1">心善溫暖人間．慈悲照亮大地</p>
+            <p>© 2026-2027 財團法人臺中市私立弗傳慈心社會福利慈善事業基金會 × 弗傳慈心儲蓄互助社</p>
+        </footer>
+    </div>
+
+    <!-- Toast 通知提示 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-stone-800/95 text-white px-5 py-2.5 rounded-full text-sm font-medium shadow-xl pointer-events-none opacity-0 z-50 flex items-center gap-2">
+        <span id="toast-icon">✅</span>
+        <span id="toast-msg">已複製祝福文字！</span>
+    </div>
+
+    <script>
+        /**
+         * 弗傳慈心 線上祝福賀卡製作 - 核心邏輯
+         */
+        const state = {
+            template: 'christmas',
+            recipient: '親愛的朋友',
+            message: '聖誕快樂，溫暖同行！\n願新的一年平安健康、喜樂順心！',
+            sender: '弗傳慈心基金會 敬賀',
+            textColor: '#4A2511',
+            fontSize: 34,
+            textPosition: 'bottom', // top | center | bottom
+            showTextBg: true,
+            showBadge: true,
+            customImage: null,
+            particlesEnabled: true
+        };
+
+        const cardCanvas = document.getElementById('card-canvas');
+        const ctx = cardCanvas.getContext('2d');
+
+        // 輔助：圓角矩形路徑
+        function roundRect(context, x, y, w, h, r) {
+            if (w < 2 * r) r = w / 2;
+            if (h < 2 * r) r = h / 2;
+            context.beginPath();
+            context.moveTo(x + r, y);
+            context.arcTo(x + w, y, x + w, y + h, r);
+            context.arcTo(x + w, y + h, x, y + h, r);
+            context.arcTo(x, y + h, x, y, r);
+            context.arcTo(x, y, x + w, y, r);
+            context.closePath();
+        }
+
+        // 繪製 FCTS 愛心徽章
+        function drawFctsHeartBadge(context, cx, cy, size) {
+            context.save();
+            context.translate(cx, cy);
+            const scale = size / 100;
+            context.scale(scale, scale);
+
+            // 外陰影
+            context.shadowColor = 'rgba(0, 0, 0, 0.25)';
+            context.shadowBlur = 10;
+            context.shadowOffsetY = 4;
+
+            // 紅色愛心主體
+            context.beginPath();
+            context.moveTo(0, 38);
+            context.bezierCurveTo(-2, 36, -42, 10, -42, -18);
+            context.bezierCurveTo(-42, -38, -24, -46, -12, -46);
+            context.bezierCurveTo(-5, -46, -1, -42, 0, -37);
+            context.bezierCurveTo(1, -42, 5, -46, 12, -46);
+            context.bezierCurveTo(24, -46, 42, -38, 42, -18);
+            context.bezierCurveTo(42, 10, 2, 36, 0, 38);
+            context.closePath();
+
+            const grad = context.createRadialGradient(0, -10, 4, 0, -5, 48);
+            grad.addColorStop(0, '#FF6B4A');
+            grad.addColorStop(0.5, '#D9262E');
+            grad.addColorStop(1, '#9E1118');
+            context.fillStyle = grad;
+            context.fill();
+
+            // 去除陰影畫內部白線與文字
+            context.shadowColor = 'transparent';
+
+            // 白色弧線
+            context.beginPath();
+            context.moveTo(-16, 20);
+            context.quadraticCurveTo(-36, -2, -26, -28);
+            context.quadraticCurveTo(-16, -42, -2, -30);
+            context.quadraticCurveTo(6, -38, 22, -32);
+            context.quadraticCurveTo(8, -33, -2, -20);
+            context.quadraticCurveTo(-12, -33, -22, -20);
+            context.quadraticCurveTo(-29, 0, -16, 20);
+            context.closePath();
+            context.fillStyle = '#FFFFFF';
+            context.fill();
+
+            // 變形斜體 FCTS
+            context.fillStyle = '#FFFFFF';
+            context.font = 'italic 900 26px "Arial Black", sans-serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('FCTS', 2, -2);
+
+            context.restore();
+        }
+
+        // 繪製可愛 Q 版快快（荔枝吉祥物）
+        function drawKuaiKuai(context, cx, cy, scale = 1, pose = 'normal') {
+            context.save();
+            context.translate(cx, cy);
+            context.scale(scale, scale);
+
+            // 腳部
+            context.fillStyle = '#5C3A21';
+            roundRect(context, -38, 128, 32, 22, 10);
+            context.fill();
+            roundRect(context, 6, 128, 32, 22, 10);
+            context.fill();
+
+            // 褲子
+            context.fillStyle = '#7A543E';
+            roundRect(context, -42, 92, 38, 44, 12);
+            context.fill();
+            roundRect(context, 4, 92, 38, 44, 12);
+            context.fill();
+
+            // 身體毛衣
+            context.fillStyle = '#F5E6D3';
+            roundRect(context, -56, 28, 112, 82, 28);
+            context.fill();
+
+            // 橘色毛邊背心
+            context.fillStyle = '#E85D2A';
+            roundRect(context, -54, 30, 44, 78, 18);
+            context.fill();
+            roundRect(context, 10, 30, 44, 78, 18);
+            context.fill();
+            // 白色毛領與邊緣
+            context.strokeStyle = '#FFF9F2';
+            context.lineWidth = 10;
+            context.lineCap = 'round';
+            context.beginPath();
+            context.moveTo(-48, 32);
+            context.lineTo(-10, 32);
+            context.lineTo(-10, 104);
+            context.lineTo(-48, 104);
+            context.stroke();
+            context.beginPath();
+            context.moveTo(48, 32);
+            context.lineTo(10, 32);
+            context.lineTo(10, 104);
+            context.lineTo(48, 104);
+            context.stroke();
+
+            // 胸前小型 FCTS 愛心胸章
+            drawFctsHeartBadge(context, 30, 62, 24);
+
+            // 手臂
+            context.fillStyle = '#F5E6D3';
+            if (pose === 'wave') {
+                // 左手揮手
+                context.save();
+                context.translate(-52, 46);
+                context.rotate(-0.8);
+                roundRect(context, -38, -14, 46, 26, 13);
+                context.fill();
+                context.fillStyle = '#FFD7C4';
+                context.beginPath();
+                context.arc(-40, -1, 13, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+                // 右手揮手
+                context.save();
+                context.translate(52, 46);
+                context.rotate(0.8);
+                roundRect(context, -8, -14, 46, 26, 13);
+                context.fill();
+                context.fillStyle = '#FFD7C4';
+                context.beginPath();
+                context.arc(40, -1, 13, 0, Math.PI * 2);
+                context.fill();
+                context.restore();
+            } else {
+                // 自然雙手
+                roundRect(context, -74, 44, 30, 48, 14);
+                context.fill();
+                roundRect(context, 44, 44, 30, 48, 14);
+                context.fill();
+                context.fillStyle = '#FFD7C4';
+                context.beginPath();
+                context.arc(-59, 90, 13, 0, Math.PI * 2);
+                context.arc(59, 90, 13, 0, Math.PI * 2);
+                context.fill();
+            }
+
+            // 荔枝外殼頭髮（圓潤立體感）
+            const hairGrad = context.createRadialGradient(-20, -90, 20, 0, -50, 110);
+            hairGrad.addColorStop(0, '#FF7A59');
+            hairGrad.addColorStop(0.55, '#D94136');
+            hairGrad.addColorStop(1, '#9E231B');
+            context.fillStyle = hairGrad;
+            context.beginPath();
+            context.arc(0, -52, 92, 0, Math.PI * 2);
+            context.fill();
+
+            // 荔枝紋理凸點點綴
+            context.fillStyle = 'rgba(255, 205, 130, 0.28)';
+            for (let a = 0; a < 10; a++) {
+                const angle = Math.PI + 0.15 + a * 0.28;
+                const px = Math.cos(angle) * 72;
+                const py = -52 + Math.sin(angle) * 70;
+                context.beginPath();
+                context.arc(px, py, 10, 0, Math.PI * 2);
+                context.fill();
+            }
+            for (let a = 0; a < 7; a++) {
+                const angle = Math.PI + 0.4 + a * 0.36;
+                const px = Math.cos(angle) * 52;
+                const py = -58 + Math.sin(angle) * 50;
+                context.beginPath();
+                context.arc(px, py, 9, 0, Math.PI * 2);
+                context.fill();
+            }
+
+            // 臉龐
+            const faceGrad = context.createRadialGradient(0, -35, 10, 0, -25, 75);
+            faceGrad.addColorStop(0, '#FFF1E6');
+            faceGrad.addColorStop(1, '#F9D2B8');
+            context.fillStyle = faceGrad;
+            context.beginPath();
+            context.ellipse(0, -28, 68, 56, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 瀏海
+            context.fillStyle = '#E04D36';
+            context.beginPath();
+            context.moveTo(-66, -42);
+            context.quadraticCurveTo(-40, -80, -20, -58);
+            context.quadraticCurveTo(0, -85, 20, -58);
+            context.quadraticCurveTo(40, -80, 66, -42);
+            context.quadraticCurveTo(0, -95, -66, -42);
+            context.fill();
+
+            // 腮紅
+            context.fillStyle = 'rgba(244, 114, 128, 0.38)';
+            context.beginPath();
+            context.ellipse(-40, -14, 14, 9, 0, 0, Math.PI * 2);
+            context.ellipse(40, -14, 14, 9, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 閃亮大眼睛
+            const eyeX = [-27, 27];
+            eyeX.forEach(ex => {
+                context.fillStyle = '#3B2314';
+                context.beginPath();
+                context.ellipse(ex, -28, 12, 14, 0, 0, Math.PI * 2);
+                context.fill();
+                // 瞳孔高光
+                context.fillStyle = '#FFFFFF';
+                context.beginPath();
+                context.arc(ex - 4, -33, 5, 0, Math.PI * 2);
+                context.fill();
+                context.beginPath();
+                context.arc(ex + 4, -22, 2.5, 0, Math.PI * 2);
+                context.fill();
+            });
+
+            // 可愛眉毛
+            context.strokeStyle = '#6E3B25';
+            context.lineWidth = 3;
+            context.beginPath();
+            context.arc(-27, -44, 10, Math.PI * 1.15, Math.PI * 1.85);
+            context.stroke();
+            context.beginPath();
+            context.arc(27, -44, 10, Math.PI * 1.15, Math.PI * 1.85);
+            context.stroke();
+
+            // 小鼻子
+            context.fillStyle = '#E89B82';
+            context.beginPath();
+            context.ellipse(0, -15, 5, 3.5, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 微笑嘴巴
+            context.strokeStyle = '#7A3E2B';
+            context.lineWidth = 3.5;
+            context.lineCap = 'round';
+            context.beginPath();
+            context.arc(0, -12, 18, 0.25 * Math.PI, 0.75 * Math.PI);
+            context.stroke();
+
+            // 頭頂果梗
+            context.strokeStyle = '#6D4C3D';
+            context.lineWidth = 10;
+            context.lineCap = 'round';
+            context.beginPath();
+            context.moveTo(0, -135);
+            context.quadraticCurveTo(6, -156, 12, -162);
+            context.stroke();
+
+            // 綠色葉子 + FCTS
+            context.save();
+            context.translate(10, -136);
+            context.rotate(-0.18);
+            const leafGrad = context.createLinearGradient(0, -20, 75, 20);
+            leafGrad.addColorStop(0, '#4CAF50');
+            leafGrad.addColorStop(1, '#2E7D32');
+            context.fillStyle = leafGrad;
+            context.beginPath();
+            context.moveTo(0, 0);
+            context.quadraticCurveTo(36, -34, 86, -4);
+            context.quadraticCurveTo(44, 30, 0, 0);
+            context.closePath();
+            context.fill();
+            context.fillStyle = '#FFFFFF';
+            context.font = 'bold 16px Arial, sans-serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('FCTS', 42, -2);
+            context.restore();
+
+            context.restore();
+        }
+
+        // 繪製煙火
+        function drawFirework(context, cx, cy, radius, color) {
+            context.save();
+            context.translate(cx, cy);
+            const rays = 16;
+            for (let i = 0; i < rays; i++) {
+                const angle = (i / rays) * Math.PI * 2;
+                context.strokeStyle = color;
+                context.lineWidth = 3;
+                context.lineCap = 'round';
+                context.beginPath();
+                context.moveTo(Math.cos(angle) * radius * 0.25, Math.sin(angle) * radius * 0.25);
+                context.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+                context.stroke();
+            }
+            context.restore();
+        }
+
+        // 繪製紅燈籠
+        function drawLantern(context, cx, cy, scale = 1) {
+            context.save();
+            context.translate(cx, cy);
+            context.scale(scale, scale);
+
+            // 掛繩
+            context.strokeStyle = '#F2B705';
+            context.lineWidth = 3;
+            context.beginPath();
+            context.moveTo(0, -100);
+            context.lineTo(0, -45);
+            context.stroke();
+
+            // 燈籠光暈
+            const glow = context.createRadialGradient(0, 0, 10, 0, 0, 68);
+            glow.addColorStop(0, 'rgba(255, 210, 80, 0.7)');
+            glow.addColorStop(1, 'rgba(255, 100, 30, 0)');
+            context.fillStyle = glow;
+            context.beginPath();
+            context.arc(0, 0, 68, 0, Math.PI * 2);
+            context.fill();
+
+            // 燈籠主體
+            const lGrad = context.createRadialGradient(-10, -10, 8, 0, 0, 48);
+            lGrad.addColorStop(0, '#FF6F3C');
+            lGrad.addColorStop(0.6, '#D92323');
+            lGrad.addColorStop(1, '#8F1111');
+            context.fillStyle = lGrad;
+            context.beginPath();
+            context.ellipse(0, 0, 44, 38, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 肋條線
+            context.strokeStyle = 'rgba(242, 183, 5, 0.45)';
+            context.lineWidth = 2;
+            context.beginPath();
+            context.ellipse(0, 0, 22, 37, 0, 0, Math.PI * 2);
+            context.stroke();
+
+            // 上下金蓋
+            context.fillStyle = '#F2B705';
+            roundRect(context, -18, -44, 36, 10, 4);
+            context.fill();
+            roundRect(context, -16, 34, 32, 10, 4);
+            context.fill();
+
+            // 流蘇
+            context.strokeStyle = '#F2B705';
+            context.lineWidth = 4;
+            context.beginPath();
+            context.moveTo(0, 44);
+            context.lineTo(0, 82);
+            context.stroke();
+
+            context.restore();
+        }
+
+        // 繪製雪花
+        function drawSnowflake(context, cx, cy, r, alpha = 0.8) {
+            context.save();
+            context.translate(cx, cy);
+            context.strokeStyle = `rgba(255,255,255,${alpha})`;
+            context.lineWidth = 2.5;
+            context.lineCap = 'round';
+            for (let i = 0; i < 6; i++) {
+                context.rotate(Math.PI / 3);
+                context.beginPath();
+                context.moveTo(0, 0);
+                context.lineTo(0, -r);
+                context.stroke();
+            }
+            context.restore();
+        }
+
+        // 繪製氣球
+        function drawBalloon(context, cx, cy, r, color) {
+            context.save();
+            context.translate(cx, cy);
+            // 繩子
+            context.strokeStyle = 'rgba(255,255,255,0.6)';
+            context.lineWidth = 2;
+            context.beginPath();
+            context.moveTo(0, r);
+            context.quadraticCurveTo(8, r + 24, -4, r + 48);
+            context.stroke();
+
+            // 氣球本體
+            context.fillStyle = color;
+            context.beginPath();
+            context.ellipse(0, 0, r * 0.88, r, 0, 0, Math.PI * 2);
+            context.fill();
+            // 高光
+            context.fillStyle = 'rgba(255,255,255,0.45)';
+            context.beginPath();
+            context.ellipse(-r * 0.28, -r * 0.3, r * 0.16, r * 0.26, 0.3, 0, Math.PI * 2);
+            context.fill();
+            context.restore();
+        }
+
+        // 繪製大豬公撲滿
+        function drawPiggyBank(context, cx, cy, scale = 1) {
+            context.save();
+            context.translate(cx, cy);
+            context.scale(scale, scale);
+
+            // 金幣堆
+            context.fillStyle = '#F2B705';
+            for (let i = 0; i < 3; i++) {
+                context.beginPath();
+                context.ellipse(-70, 52 - i * 10, 22, 8, 0, 0, Math.PI * 2);
+                context.fill();
+                context.strokeStyle = '#C68A00';
+                context.lineWidth = 2;
+                context.stroke();
+            }
+
+            // 腳
+            context.fillStyle = '#B91C1C';
+            roundRect(context, -40, 38, 22, 24, 8);
+            context.fill();
+            roundRect(context, 18, 38, 22, 24, 8);
+            context.fill();
+
+            // 身體
+            const pigGrad = context.createRadialGradient(-18, -14, 10, 0, 0, 72);
+            pigGrad.addColorStop(0, '#FF5C5C');
+            pigGrad.addColorStop(0.65, '#D62828');
+            pigGrad.addColorStop(1, '#8C1515');
+            context.fillStyle = pigGrad;
+            context.beginPath();
+            context.ellipse(0, 0, 68, 52, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 耳朵
+            context.beginPath();
+            context.moveTo(22, -38);
+            context.lineTo(36, -64);
+            context.lineTo(48, -32);
+            context.closePath();
+            context.fill();
+
+            // 投幣孔
+            context.fillStyle = '#450A0A';
+            roundRect(context, -18, -42, 32, 8, 4);
+            context.fill();
+
+            // 鼻子
+            context.fillStyle = '#E63946';
+            context.beginPath();
+            context.ellipse(64, 4, 14, 20, 0, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#6B0F1A';
+            context.beginPath();
+            context.ellipse(60, 0, 3, 6, 0, 0, Math.PI * 2);
+            context.ellipse(68, 0, 3, 6, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // 眼睛
+            context.fillStyle = '#2B1100';
+            context.beginPath();
+            context.arc(38, -12, 5.5, 0, Math.PI * 2);
+            context.fill();
+            context.fillStyle = '#FFFFFF';
+            context.beginPath();
+            context.arc(40, -14, 2, 0, Math.PI * 2);
+            context.fill();
+
+            // 金色招財貼紙
+            context.fillStyle = '#F2B705';
+            context.font = 'bold 26px "Noto Serif TC", serif';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText('招財', -8, 4);
+
+            context.restore();
+        }
+
+        // 繪製愛心便當盒
+        function drawBentoBox(context, cx, cy, scale = 1) {
+            context.save();
+            context.translate(cx, cy);
+            context.scale(scale, scale);
+
+            // 提把
+            context.strokeStyle = '#8C5A32';
+            context.lineWidth = 6;
+            context.beginPath();
+            context.arc(0, -28, 22, Math.PI, 0);
+            context.stroke();
+
+            // 盒身
+            context.fillStyle = '#D9B38C';
+            roundRect(context, -44, -26, 88, 56, 12);
+            context.fill();
+            context.strokeStyle = '#8C5A32';
+            context.lineWidth = 3;
+            context.stroke();
+
+            // 蓋子
+            context.fillStyle = '#E6CCB2';
+            roundRect(context, -48, -32, 96, 18, 8);
+            context.fill();
+
+            // 紅色愛心貼紙
+            context.fillStyle = '#C8232C';
+            context.beginPath();
+            context.arc(-6, 4, 8, 0, Math.PI * 2);
+            context.arc(6, 4, 8, 0, Math.PI * 2);
+            context.moveTo(-13.5, 7);
+            context.lineTo(0, 22);
+            context.lineTo(13.5, 7);
+            context.fill();
+
+            context.restore();
+        }
+
+        // 繪製背景版型主函式
+        function renderCard() {
+            const isSquare = state.template === 'square2027' && !state.customImage;
+            const W = 900;
+            const H = isSquare ? 900 : 1200;
+
+            cardCanvas.width = W;
+            cardCanvas.height = H;
+
+            // 更新預覽標籤
+            const sizeBadge = document.getElementById('canvas-size-badge');
+            if (state.customImage) {
+                sizeBadge.textContent = '自訂圖片 (3:4)';
+            } else {
+                sizeBadge.textContent = isSquare ? '正方形卡片 (1:1)' : '直式卡片 (3:4)';
+            }
+
+            // 清空畫布
+            ctx.clearRect(0, 0, W, H);
+
+            if (state.customImage) {
+                // 使用 Cover 模式填滿上傳的自訂圖片
+                const img = state.customImage;
+                const imgRatio = img.width / img.height;
+                const canvasRatio = W / H;
+                let drawW, drawH, offsetX, offsetY;
+                if (imgRatio > canvasRatio) {
+                    drawH = H;
+                    drawW = H * imgRatio;
+                    offsetX = -(drawW - W) / 2;
+                    offsetY = 0;
+                } else {
+                    drawW = W;
+                    drawH = W / imgRatio;
+                    offsetX = 0;
+                    offsetY = -(drawH - H) / 2;
+                }
+                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+            } else {
+                // 依據 5 款版型即時繪製向量背景與插圖
+                drawTemplateArtwork(ctx, W, H, state.template);
+            }
+
+            // 繪製 FCTS 愛心徽章
+            if (state.showBadge) {
+                drawFctsHeartBadge(ctx, W - 92, 92, 98);
+                ctx.save();
+                ctx.fillStyle = state.template === 'christmas' && !state.customImage ? 'rgba(255,255,255,0.92)' : 'rgba(255,243,196,0.95)';
+                ctx.shadowColor = 'rgba(0,0,0,0.45)';
+                ctx.shadowBlur = 6;
+                ctx.font = 'bold 20px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('心善溫暖人間．慈悲照亮大地', W / 2, H - 36);
+                ctx.restore();
+            }
+
+            // 繪製個人化祝福文字區塊
+            drawBlessingText(ctx, W, H);
+        }
+
+        // 各版型插圖繪製
+        function drawTemplateArtwork(context, W, H, tpl) {
+            if (tpl === 'christmas') {
+                // 溫暖聖誕紅綠漸層背景
+                const bg = context.createLinearGradient(0, 0, 0, H);
+                bg.addColorStop(0, '#1B4332');
+                bg.addColorStop(0.55, '#2D6A4F');
+                bg.addColorStop(1, '#5C2C16');
+                context.fillStyle = bg;
+                context.fillRect(0, 0, W, H);
+
+                // 溫暖聖誕樹輪廓
+                context.fillStyle = '#143628';
+                context.beginPath();
+                context.moveTo(W / 2, 180);
+                context.lineTo(140, 880);
+                context.lineTo(W - 140, 880);
+                context.closePath();
+                context.fill();
+
+                // 聖誕樹金燈點綴
+                const lights = [
+                    [450, 260], [360, 420], [540, 430], [290, 620], [450, 560], [610, 630], [230, 800], [670, 800]
+                ];
+                lights.forEach(([lx, ly]) => {
+                    const lg = context.createRadialGradient(lx, ly, 4, lx, ly, 36);
+                    lg.addColorStop(0, 'rgba(255, 230, 128, 0.95)');
+                    lg.addColorStop(1, 'rgba(255, 190, 50, 0)');
+                    context.fillStyle = lg;
+                    context.beginPath();
+                    context.arc(lx, ly, 36, 0, Math.PI * 2);
+                    context.fill();
+                });
+
+                // 頂端金色星星
+                context.fillStyle = '#FFD54F';
+                context.beginPath();
+                context.arc(W / 2, 175, 26, 0, Math.PI * 2);
+                context.fill();
+
+                // 飄落雪花
+                drawSnowflake(context, 130, 190, 28, 0.85);
+                drawSnowflake(context, 740, 280, 24, 0.75);
+                drawSnowflake(context, 190, 470, 20, 0.7);
+                drawSnowflake(context, 770, 560, 26, 0.8);
+                drawSnowflake(context, 110, 740, 18, 0.65);
+
+                // 主標題
+                context.textAlign = 'center';
+                context.fillStyle = '#FFF3C4';
+                context.shadowColor = 'rgba(0,0,0,0.35)';
+                context.shadowBlur = 12;
+                context.font = 'bold 56px "Noto Serif TC", serif';
+                context.fillText('Merry Christmas', W / 2, 130);
+                context.font = '900 62px "Noto Sans TC", sans-serif';
+                context.fillStyle = '#FFD54F';
+                context.fillText('聖誕快樂', W / 2, 210);
+                context.shadowColor = 'transparent';
+
+                // 繪製快快
+                drawKuaiKuai(context, W / 2, 640, 1.48, 'normal');
+
+            } else if (tpl === 'newyear2027') {
+                // 紅金新年背景
+                const bg = context.createLinearGradient(0, 0, 0, H);
+                bg.addColorStop(0, '#8F161D');
+                bg.addColorStop(0.55, '#C8232C');
+                bg.addColorStop(1, '#E86A33');
+                context.fillStyle = bg;
+                context.fillRect(0, 0, W, H);
+
+                // 煙火
+                drawFirework(context, 210, 320, 95, 'rgba(255, 224, 102, 0.65)');
+                drawFirework(context, 700, 360, 80, 'rgba(255, 210, 80, 0.55)');
+
+                // 紅燈籠
+                drawLantern(context, 120, 175, 1.05);
+                drawLantern(context, W - 120, 185, 0.9);
+
+                // 主標題
+                context.textAlign = 'center';
+                context.shadowColor = 'rgba(0,0,0,0.3)';
+                context.shadowBlur = 12;
+                context.fillStyle = '#FFE082';
+                context.font = '900 72px "Noto Sans TC", sans-serif';
+                context.fillText('2027 新年快樂', W / 2, 195);
+                context.font = 'bold 38px "Noto Serif TC", serif';
+                context.fillStyle = '#FFF3C4';
+                context.fillText('Happy New Year', W / 2, 255);
+                context.shadowColor = 'transparent';
+
+                // 繪製揮手快快
+                drawKuaiKuai(context, W / 2, 640, 1.5, 'wave');
+
+            } else if (tpl === 'square2027') {
+                // 1:1 歡樂紅橘漸層
+                const bg = context.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, W * 0.72);
+                bg.addColorStop(0, '#F59E0B');
+                bg.addColorStop(0.55, '#D9262E');
+                bg.addColorStop(1, '#8F161D');
+                context.fillStyle = bg;
+                context.fillRect(0, 0, W, H);
+
+                // 煙火與氣球
+                drawFirework(context, 170, 220, 75, 'rgba(255, 240, 160, 0.7)');
+                drawFirework(context, 730, 230, 75, 'rgba(255, 240, 160, 0.7)');
+                drawBalloon(context, 110, 420, 46, '#FFD54F');
+                drawBalloon(context, 185, 480, 38, '#E63946');
+                drawBalloon(context, 790, 420, 46, '#FF8C42');
+                drawBalloon(context, 715, 490, 38, '#FFD54F');
+
+                // 主標題
+                context.textAlign = 'center';
+                context.fillStyle = '#FFF3C4';
+                context.font = '900 66px "Noto Sans TC", sans-serif';
+                context.fillText('2027 新年快樂', W / 2, 130);
+                context.font = 'bold 34px "Noto Serif TC", serif';
+                context.fillText('Happy New Year', W / 2, 185);
+
+                // 快快開心揮手
+                drawKuaiKuai(context, W / 2, 480, 1.25, 'wave');
+
+            } else if (tpl === 'creditunion') {
+                // 儲蓄互助社 紅金喜氣背景
+                const bg = context.createLinearGradient(0, 0, 0, H);
+                bg.addColorStop(0, '#9E1B24');
+                bg.addColorStop(0.5, '#C8232C');
+                bg.addColorStop(1, '#D97706');
+                context.fillStyle = bg;
+                context.fillRect(0, 0, W, H);
+
+                drawLantern(context, 115, 165, 0.95);
+                drawFirework(context, 720, 320, 85, 'rgba(255, 230, 120, 0.65)');
+
+                // 標題
+                context.textAlign = 'center';
+                context.fillStyle = '#FFE082';
+                context.font = 'bold 42px "Noto Sans TC", sans-serif';
+                context.fillText('弗傳慈心儲蓄互助社', W / 2, 135);
+                context.font = '900 64px "Noto Sans TC", sans-serif';
+                context.fillText('2027 新年快樂', W / 2, 215);
+
+                // 大豬公撲滿與快快
+                drawPiggyBank(context, 240, 690, 1.35);
+                drawKuaiKuai(context, 560, 610, 1.35, 'wave');
+
+            } else if (tpl === 'volunteer') {
+                // 溫暖志工／送餐員橘暖背景
+                const bg = context.createLinearGradient(0, 0, 0, H);
+                bg.addColorStop(0, '#B45309');
+                bg.addColorStop(0.45, '#E86A33');
+                bg.addColorStop(1, '#9E1B24');
+                context.fillStyle = bg;
+                context.fillRect(0, 0, W, H);
+
+                drawFirework(context, 190, 290, 75, 'rgba(255, 240, 180, 0.65)');
+                drawFirework(context, 710, 310, 75, 'rgba(255, 240, 180, 0.65)');
+
+                // 標題
+                context.textAlign = 'center';
+                context.fillStyle = '#FFF3C4';
+                context.font = 'bold 44px "Noto Sans TC", sans-serif';
+                context.fillText('弗傳慈心送餐服務', W / 2, 135);
+                context.fillStyle = '#FFD54F';
+                context.font = '900 64px "Noto Sans TC", sans-serif';
+                context.fillText('溫暖同行．新年快樂', W / 2, 215);
+
+                // 愛心便當與快快
+                drawBentoBox(context, 235, 680, 1.45);
+                drawKuaiKuai(context, 540, 610, 1.38, 'wave');
+            }
+        }
+
+        // 繪製個人化祝福文字
+        function drawBlessingText(context, W, H) {
+            const recipient = state.recipient.trim();
+            const messageLines = state.message.split('\n');
+            const sender = state.sender.trim();
+
+            if (!recipient && messageLines.join('').trim() === '' && !sender) return;
+
+            const fontSize = Number(state.fontSize);
+            const lineHeight = fontSize * 1.48;
+            const paddingX = 48;
+            const paddingY = 34;
+            const boxWidth = W - 110;
+
+            // 計算總行高
+            let totalLines = messageLines.length;
+            if (recipient) totalLines += 1.25;
+            if (sender) totalLines += 1.25;
+            const boxHeight = totalLines * lineHeight + paddingY * 2;
+
+            // 決定垂直位置
+            let boxY;
+            if (state.textPosition === 'top') {
+                boxY = 90;
+            } else if (state.textPosition === 'center') {
+                boxY = (H - boxHeight) / 2;
+            } else {
+                boxY = H - boxHeight - (state.showBadge ? 76 : 46);
+            }
+            const boxX = (W - boxWidth) / 2;
+
+            context.save();
+
+            // 毛玻璃半透明圓角底框
+            if (state.showTextBg) {
+                context.fillStyle = 'rgba(255, 250, 242, 0.86)';
+                context.shadowColor = 'rgba(0, 0, 0, 0.16)';
+                context.shadowBlur = 18;
+                context.shadowOffsetY = 6;
+                roundRect(context, boxX, boxY, boxWidth, boxHeight, 28);
+                context.fill();
+
+                context.shadowColor = 'transparent';
+                context.strokeStyle = 'rgba(242, 183, 5, 0.65)';
+                context.lineWidth = 3;
+                context.stroke();
+            }
+
+            // 設定文字顏色與對齊
+            context.fillStyle = state.textColor;
+            context.textBaseline = 'top';
+            let currentY = boxY + paddingY;
+
+            // 收件人
+            if (recipient) {
+                context.textAlign = 'left';
+                context.font = `bold ${Math.round(fontSize * 0.92)}px "Noto Sans TC", sans-serif`;
+                context.fillText(`${recipient}：`, boxX + paddingX, currentY);
+                currentY += lineHeight * 1.15;
+            }
+
+            // 賀詞內文
+            context.textAlign = 'center';
+            context.font = `700 ${fontSize}px "Noto Sans TC", sans-serif`;
+            messageLines.forEach(line => {
+                context.fillText(line, W / 2, currentY);
+                currentY += lineHeight;
+            });
+
+            // 署名
+            if (sender) {
+                currentY += lineHeight * 0.15;
+                context.textAlign = 'right';
+                context.font = `bold ${Math.round(fontSize * 0.86)}px "Noto Sans TC", sans-serif`;
+                context.fillText(sender, boxX + boxWidth - paddingX, currentY);
+            }
+
+            context.restore();
+        }
+
+        // 顯示 Toast 提示訊息
+        function showToast(msg, icon = '✅') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            document.getElementById('toast-icon').textContent = icon;
+            toast.classList.remove('toast-show');
+            void toast.offsetWidth; // 觸發重繪以重啟動畫
+            toast.classList.add('toast-show');
+        }
+
+        // 事件綁定：版型切換
+        document.querySelectorAll('.template-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.template = btn.dataset.template;
+                state.customImage = null;
+                document.getElementById('custom-img-status').classList.add('hidden');
+                renderCard();
+            });
+        });
+
+        // 上傳自訂圖片
+        document.getElementById('upload-bg-input').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    state.customImage = img;
+                    document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
+                    document.getElementById('custom-img-status').classList.remove('hidden');
+                    showToast('已成功上傳自訂背景圖！', '🖼️');
+                    renderCard();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('clear-custom-img').addEventListener('click', () => {
+            state.customImage = null;
+            document.getElementById('upload-bg-input').value = '';
+            document.getElementById('custom-img-status').classList.add('hidden');
+            document.querySelector(`.template-btn[data-template="${state.template}"]`)?.classList.add('active');
+            renderCard();
+        });
+
+        // 輸入框即時更新
+        document.getElementById('input-recipient').addEventListener('input', (e) => {
+            state.recipient = e.target.value;
+            renderCard();
+        });
+        document.getElementById('input-message').addEventListener('input', (e) => {
+            state.message = e.target.value;
+            renderCard();
+        });
+        document.getElementById('input-sender').addEventListener('input', (e) => {
+            state.sender = e.target.value;
+            renderCard();
+        });
+
+        // 快捷祝福語
+        document.querySelectorAll('.quick-msg').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const text = btn.textContent.trim();
+                document.getElementById('input-message').value = text;
+                state.message = text;
+                renderCard();
+            });
+        });
+
+        // 文字顏色
+        document.querySelectorAll('.color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.color-btn').forEach(b => b.classList.remove('ring-2', 'ring-fcts-red', 'ring-offset-1'));
+                btn.classList.add('ring-2', 'ring-fcts-red', 'ring-offset-1');
+                state.textColor = btn.dataset.color;
+                document.getElementById('input-color-picker').value = btn.dataset.color;
+                renderCard();
+            });
+        });
+        document.getElementById('input-color-picker').addEventListener('input', (e) => {
+            state.textColor = e.target.value;
+            renderCard();
+        });
+
+        // 文字位置
+        document.querySelectorAll('.pos-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.pos-btn').forEach(b => {
+                    b.classList.remove('active', 'font-bold', 'bg-white', 'shadow-sm', 'text-fcts-darkRed');
+                });
+                btn.classList.add('active', 'font-bold', 'bg-white', 'shadow-sm', 'text-fcts-darkRed');
+                state.textPosition = btn.dataset.pos;
+                renderCard();
+            });
+        });
+
+        // 文字大小
+        document.getElementById('input-font-size').addEventListener('input', (e) => {
+            state.fontSize = e.target.value;
+            document.getElementById('font-size-val').textContent = `${e.target.value} px`;
+            renderCard();
+        });
+
+        // 開關
+        document.getElementById('toggle-text-bg').addEventListener('change', (e) => {
+            state.showTextBg = e.target.checked;
+            renderCard();
+        });
+        document.getElementById('toggle-fcts-badge').addEventListener('change', (e) => {
+            state.showBadge = e.target.checked;
+            renderCard();
+        });
+
+        // 重新填寫
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            state.recipient = '親愛的朋友';
+            state.message = '聖誕快樂，溫暖同行！\n願新的一年平安健康、喜樂順心！';
+            state.sender = '弗傳慈心基金會 敬賀';
+            document.getElementById('input-recipient').value = state.recipient;
+            document.getElementById('input-message').value = state.message;
+            document.getElementById('input-sender').value = state.sender;
+            renderCard();
+            showToast('已重設祝福內容', '🔄');
+        });
+
+        // 下載賀卡 PNG
+        document.getElementById('download-btn').addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.download = `弗傳慈心賀卡_${state.template}.png`;
+            link.href = cardCanvas.toDataURL('image/png');
+            link.click();
+            showToast('賀卡圖片已開始下載！', '🎉');
+        });
+
+        // 複製祝福文字（支援 iframe 相容寫法）
+        document.getElementById('copy-text-btn').addEventListener('click', () => {
+            const fullText = `${state.recipient ? state.recipient + '：\n' : ''}${state.message}${state.sender ? '\n\n' + state.sender : ''}\n\n（心善溫暖人間．慈悲照亮大地）`;
+            const ta = document.createElement('textarea');
+            ta.value = fullText;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('祝福文字已複製，快貼到 LINE 分享吧！', '📋');
+            } catch (err) {
+                showToast('複製失敗，請手動選取文字複製', '⚠️');
+            }
+            document.body.removeChild(ta);
+        });
+
+        // 背景節慶動態粒子（金色星粉與雪花）
+        const pCanvas = document.getElementById('bg-particles');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+
+        function resizeParticles() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticles);
+        resizeParticles();
+
+        for (let i = 0; i < 36; i++) {
+            particles.push({
+                x: Math.random() * pCanvas.width,
+                y: Math.random() * pCanvas.height,
+                r: Math.random() * 4 + 2,
+                speedY: Math.random() * 0.8 + 0.3,
+                speedX: Math.random() * 0.6 - 0.3,
+                color: Math.random() > 0.45 ? 'rgba(242, 183, 5, 0.4)' : 'rgba(200, 35, 44, 0.25)'
+            });
+        }
+
+        function animateParticles() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            if (state.particlesEnabled) {
+                particles.forEach(p => {
+                    p.y += p.speedY;
+                    p.x += p.speedX;
+                    if (p.y > pCanvas.height + 10) p.y = -10;
+                    if (p.x > pCanvas.width + 10) p.x = -10;
+                    if (p.x < -10) p.x = pCanvas.width + 10;
+
+                    pCtx.fillStyle = p.color;
+                    pCtx.beginPath();
+                    pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    pCtx.fill();
+                });
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        document.getElementById('toggle-particles-btn').addEventListener('click', () => {
+            state.particlesEnabled = !state.particlesEnabled;
+            document.getElementById('particle-text').textContent = state.particlesEnabled ? '關閉背景節慶特效' : '開啟背景節慶特效';
+            document.getElementById('particle-icon').textContent = state.particlesEnabled ? '✨' : '💤';
+        });
+
+        // 啟動渲染
+        window.onload = () => {
+            renderCard();
+            animateParticles();
+        };
+    </script>
+</body>
+</html>
