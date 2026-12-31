@@ -446,6 +446,34 @@
                         <input type="range" id="input-font-size" min="22" max="50" value="34" class="w-full cursor-pointer">
                     </div>
 
+                    <!-- 祝福文字外框字（描邊）設定 -->
+                    <div class="pt-2 border-t border-amber-100 space-y-2.5">
+                        <label class="flex items-center justify-between cursor-pointer select-none">
+                            <span class="text-sm font-medium text-stone-700">啟用祝福文字外框字（描邊）</span>
+                            <input type="checkbox" id="toggle-text-stroke" class="w-5 h-5 accent-fcts-red rounded cursor-pointer">
+                        </label>
+                        <div id="text-stroke-controls" class="hidden space-y-3 bg-amber-50/60 border border-amber-200/70 rounded-2xl p-3">
+                            <div>
+                                <label class="block text-xs font-bold text-stone-700 mb-2">外框顏色</label>
+                                <div class="flex items-center gap-2">
+                                    <button type="button" class="stroke-color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer ring-2 ring-fcts-red ring-offset-1" style="background-color: #FFFFFF;" data-color="#FFFFFF" title="純白"></button>
+                                    <button type="button" class="stroke-color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #4A2511;" data-color="#4A2511" title="暖深褐"></button>
+                                    <button type="button" class="stroke-color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #8F161D;" data-color="#8F161D" title="喜氣紅"></button>
+                                    <button type="button" class="stroke-color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #FFD54F;" data-color="#FFD54F" title="金黃色"></button>
+                                    <button type="button" class="stroke-color-btn w-7 h-7 rounded-full border-2 border-stone-300 shadow-sm cursor-pointer" style="background-color: #000000;" data-color="#000000" title="純黑"></button>
+                                    <input type="color" id="input-stroke-color-picker" value="#FFFFFF" class="w-7 h-7 rounded-full overflow-hidden border-0 cursor-pointer p-0 bg-transparent" title="自訂外框顏色">
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-1">
+                                    <label for="input-stroke-width" class="text-xs font-bold text-stone-700">外框粗細</label>
+                                    <span id="stroke-width-val" class="text-xs font-bold text-fcts-red">6 px</span>
+                                </div>
+                                <input type="range" id="input-stroke-width" min="1" max="16" value="6" class="w-full cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 切換開關 -->
                     <div class="pt-2 border-t border-amber-100 space-y-2.5">
                         <label class="flex items-center justify-between cursor-pointer select-none">
@@ -494,6 +522,9 @@
             textColor: '#4A2511',
             fontSize: 34,
             textPosition: 'bottom', // top | center | bottom
+            textStrokeEnabled: false,
+            textStrokeColor: '#FFFFFF',
+            textStrokeWidth: 6,
             showTextBg: true,
             showBadge: true,
             customImage: null,
@@ -1592,11 +1623,25 @@
             context.textBaseline = 'top';
             let currentY = boxY + paddingY;
 
+            const strokeWidth = Number(state.textStrokeWidth);
+            const drawStyledText = (text, x, y) => {
+                if (state.textStrokeEnabled && strokeWidth > 0) {
+                    context.save();
+                    context.lineJoin = 'round';
+                    context.miterLimit = 2;
+                    context.strokeStyle = state.textStrokeColor;
+                    context.lineWidth = strokeWidth;
+                    context.strokeText(text, x, y);
+                    context.restore();
+                }
+                context.fillText(text, x, y);
+            };
+
             // 收件人
             if (recipient) {
                 context.textAlign = 'left';
                 context.font = `bold ${Math.round(fontSize * 0.92)}px "Noto Sans TC", sans-serif`;
-                context.fillText(`${recipient}：`, boxX + paddingX, currentY);
+                drawStyledText(`${recipient}：`, boxX + paddingX, currentY);
                 currentY += lineHeight * 1.15;
             }
 
@@ -1604,7 +1649,7 @@
             context.textAlign = 'center';
             context.font = `700 ${fontSize}px "Noto Sans TC", sans-serif`;
             messageLines.forEach(line => {
-                context.fillText(line, W / 2, currentY);
+                drawStyledText(line, W / 2, currentY);
                 currentY += lineHeight;
             });
 
@@ -1613,7 +1658,7 @@
                 currentY += lineHeight * 0.15;
                 context.textAlign = 'right';
                 context.font = `bold ${Math.round(fontSize * 0.86)}px "Noto Sans TC", sans-serif`;
-                context.fillText(sender, boxX + boxWidth - paddingX, currentY);
+                drawStyledText(sender, boxX + boxWidth - paddingX, currentY);
             }
 
             context.restore();
@@ -1723,6 +1768,32 @@
         document.getElementById('input-font-size').addEventListener('input', (e) => {
             state.fontSize = e.target.value;
             document.getElementById('font-size-val').textContent = `${e.target.value} px`;
+            renderCard();
+        });
+
+        // 祝福文字外框字（描邊）
+        document.getElementById('toggle-text-stroke').addEventListener('change', (e) => {
+            state.textStrokeEnabled = e.target.checked;
+            document.getElementById('text-stroke-controls').classList.toggle('hidden', !state.textStrokeEnabled);
+            renderCard();
+        });
+        document.querySelectorAll('.stroke-color-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.stroke-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-fcts-red', 'ring-offset-1'));
+                btn.classList.add('ring-2', 'ring-fcts-red', 'ring-offset-1');
+                state.textStrokeColor = btn.dataset.color;
+                document.getElementById('input-stroke-color-picker').value = btn.dataset.color;
+                renderCard();
+            });
+        });
+        document.getElementById('input-stroke-color-picker').addEventListener('input', (e) => {
+            document.querySelectorAll('.stroke-color-btn').forEach(b => b.classList.remove('ring-2', 'ring-fcts-red', 'ring-offset-1'));
+            state.textStrokeColor = e.target.value;
+            renderCard();
+        });
+        document.getElementById('input-stroke-width').addEventListener('input', (e) => {
+            state.textStrokeWidth = Number(e.target.value);
+            document.getElementById('stroke-width-val').textContent = `${e.target.value} px`;
             renderCard();
         });
 
