@@ -35,6 +35,7 @@ FCTSeCards/
 ├── fctslogo.png   # 弗傳慈心官方愛心 Logo（頁首、favicon 與賀卡徽章）
 ├── kuaikuai.png   # 快快吉祥物官方圖檔（賀卡主角插圖）
 ├── README.md      # 專案說明文件
+├── LICENSE        # MIT 授權條款
 └── .gitignore     # Git 忽略清單
 ```
 
@@ -52,4 +53,5 @@ open index.html
 
 ## 授權與版權
 
-© 2026-2027 財團法人臺中市私立弗傳慈心社會福利慈善事業基金會 × 弗傳慈心儲蓄互助社
+- 程式碼授權：[MIT License](LICENSE) — Copyright (c) 2026 Samuel Wu (wcs127)
+- 品牌圖檔與名稱（`fctslogo.png`、`kuaikuai.png`）：© 2026-2027 財團法人臺中市私立弗傳慈心社會福利慈善事業基金會 × 弗傳慈心儲蓄互助社
