@@ -313,13 +313,13 @@
                     </div>
                 </div>
 
-                <!-- 3. 「快快」圖層設定（最上圖層） -->
+                <!-- 3. 「快快」圖層設定（位於人物之上、祝福文字之下） -->
                 <div class="bg-white/90 backdrop-blur-md rounded-3xl p-5 sm:p-6 shadow-lg border border-amber-200/80 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
                         <h2 class="text-lg font-bold text-fcts-darkRed flex items-center gap-2">
                             <span class="flex items-center justify-center w-6 h-6 rounded-full bg-fcts-red text-white text-xs font-bold">3</span>
                             「快快」圖層控制
-                            <span class="text-[11px] font-bold bg-orange-100 text-fcts-orange px-2 py-0.5 rounded-full">最上圖層</span>
+                            <span class="text-[11px] font-bold bg-orange-100 text-fcts-orange px-2 py-0.5 rounded-full">人物之上</span>
                         </h2>
                         <button type="button" id="reset-kuaikuai-btn" class="text-xs font-medium text-stone-500 hover:text-fcts-red underline cursor-pointer">
                             重設
@@ -327,7 +327,7 @@
                     </div>
 
                     <label class="flex items-center justify-between cursor-pointer select-none bg-amber-50/60 border border-amber-200/60 rounded-xl px-3.5 py-2">
-                        <span class="text-sm font-medium text-stone-700">顯示「快快」於最上圖層</span>
+                        <span class="text-sm font-medium text-stone-700">顯示「快快」吉祥物</span>
                         <input type="checkbox" id="toggle-kuaikuai" checked class="w-5 h-5 accent-fcts-red rounded cursor-pointer">
                     </label>
 
@@ -1370,11 +1370,11 @@
                 ctx.restore();
             }
 
-            // 圖層 4：個人化祝福文字區塊
-            drawBlessingText(ctx, W, H);
-
-            // 圖層 5（最上圖層）：快快吉祥物
+            // 圖層 4：快快吉祥物（位於底圖、人物與徽章之上）
             drawKuaiKuaiTopLayer(ctx, W, H);
+
+            // 圖層 5（最上圖層）：個人化祝福文字方塊
+            drawBlessingText(ctx, W, H);
         }
 
         // 各版型插圖繪製
