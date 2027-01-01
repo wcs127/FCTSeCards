@@ -195,17 +195,20 @@
                             <div class="text-xs font-bold text-stone-800">儲蓄互助社</div>
                             <div class="text-[11px] text-stone-500">大豬公與金幣</div>
                         </button>
+                        <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="sheepyear2027">
+                            <div class="text-2xl mb-1">🐑</div>
+                            <div class="text-xs font-bold text-stone-800">2027 羊年快快</div>
+                            <div class="text-[11px] text-stone-500">小羊帽新年圖</div>
+                        </button>
                         <button type="button" class="template-btn p-3 rounded-2xl border-2 border-amber-100 bg-amber-50/40 text-left transition cursor-pointer" data-template="volunteer">
                             <div class="text-2xl mb-1">🍱</div>
                             <div class="text-xs font-bold text-stone-800">志工送餐拜年</div>
                             <div class="text-[11px] text-stone-500">溫暖愛心便當</div>
                         </button>
-                        <label class="p-3 rounded-2xl border-2 border-dashed border-fcts-orange/60 bg-orange-50/50 hover:bg-orange-50 text-left transition cursor-pointer flex flex-col justify-between">
-                            <div>
-                                <div class="text-2xl mb-1">📤</div>
-                                <div class="text-xs font-bold text-fcts-orange">自訂底圖</div>
-                                <div class="text-[11px] text-stone-500">JPG / PNG</div>
-                            </div>
+                        <label class="col-span-2 sm:col-span-3 py-2.5 px-4 rounded-2xl border-2 border-dashed border-fcts-orange/60 bg-orange-50/50 hover:bg-orange-50 transition cursor-pointer flex items-center justify-center gap-2.5">
+                            <span class="text-xl">📤</span>
+                            <span class="text-xs font-bold text-fcts-orange">自訂底圖</span>
+                            <span class="text-[11px] text-stone-500">支援 JPG / PNG / WebP</span>
                             <input type="file" id="upload-bg-input" accept="image/png, image/jpeg, image/webp" class="hidden">
                         </label>
                     </div>
@@ -511,6 +514,7 @@
             newyear2027: { x: 450, y: 640, scale: 1.5, pose: 'wave' },
             square2027: { x: 450, y: 480, scale: 1.25, pose: 'wave' },
             creditunion: { x: 560, y: 610, scale: 1.35, pose: 'wave' },
+            sheepyear2027: { x: 450, y: 640, scale: 1.45, pose: 'wave' },
             volunteer: { x: 540, y: 610, scale: 1.38, pose: 'wave' }
         };
 
@@ -562,12 +566,14 @@
             context.closePath();
         }
 
-        // 載入官方圖檔資源（fctslogo.png 與 kuaikuai.png）
+        // 載入官方圖檔資源（fctslogo.png、kuaikuai.png 與羊年快快底圖）
         const assets = {
             logo: new Image(),
             kuaiKuai: new Image(),
+            sheepYear2027: new Image(),
             logoReady: false,
-            kuaiKuaiReady: false
+            kuaiKuaiReady: false,
+            sheepYear2027Ready: false
         };
         assets.logo.onload = () => {
             assets.logoReady = true;
@@ -577,8 +583,13 @@
             assets.kuaiKuaiReady = true;
             renderCard();
         };
+        assets.sheepYear2027.onload = () => {
+            assets.sheepYear2027Ready = true;
+            if (state.template === 'sheepyear2027') renderCard();
+        };
         assets.logo.src = 'fctslogo.png';
         assets.kuaiKuai.src = 'kuaikuai.png';
+        assets.sheepYear2027.src = 'kuaikuai_sheep_hat_2027.jpg';
 
         // 繪製 FCTS 愛心徽章（優先使用官方 fctslogo.png，未載入時使用向量備援）
         function drawFctsHeartBadge(context, cx, cy, size) {
@@ -1388,9 +1399,12 @@
             // 圖層 2：上傳的人物照片（含去背結果）
             drawPersonPhoto(ctx, W, H);
 
-            // 圖層 3：FCTS 愛心徽章與品牌小字
+            // 圖層 3：FCTS 愛心徽章與品牌小字（羊年快快底圖右上角已內建官方標誌，僅保留底部標語）
             if (state.showBadge) {
-                drawFctsHeartBadge(ctx, W - 92, 92, 98);
+                const hasBuiltinLogo = state.template === 'sheepyear2027' && !state.customImage;
+                if (!hasBuiltinLogo) {
+                    drawFctsHeartBadge(ctx, W - 92, 92, 98);
+                }
                 ctx.save();
                 ctx.fillStyle = state.template === 'christmas' && !state.customImage ? 'rgba(255,255,255,0.92)' : 'rgba(255,243,196,0.95)';
                 ctx.shadowColor = 'rgba(0,0,0,0.45)';
@@ -1544,6 +1558,34 @@
                 // 大豬公撲滿
                 drawPiggyBank(context, 240, 690, 1.35);
 
+            } else if (tpl === 'sheepyear2027') {
+                // 2027 羊年快快插圖底圖（等比例裁切填滿畫布）
+                if (assets.sheepYear2027Ready && assets.sheepYear2027.naturalWidth > 0) {
+                    const img = assets.sheepYear2027;
+                    const imgRatio = img.naturalWidth / img.naturalHeight;
+                    const canvasRatio = W / H;
+                    let drawW, drawH, offsetX, offsetY;
+                    if (imgRatio > canvasRatio) {
+                        drawH = H;
+                        drawW = H * imgRatio;
+                        offsetX = -(drawW - W) / 2;
+                        offsetY = 0;
+                    } else {
+                        drawW = W;
+                        drawH = W / imgRatio;
+                        offsetX = 0;
+                        offsetY = -(drawH - H) / 2;
+                    }
+                    context.drawImage(img, offsetX, offsetY, drawW, drawH);
+                } else {
+                    const bg = context.createLinearGradient(0, 0, 0, H);
+                    bg.addColorStop(0, '#8F161D');
+                    bg.addColorStop(0.55, '#C8232C');
+                    bg.addColorStop(1, '#E86A33');
+                    context.fillStyle = bg;
+                    context.fillRect(0, 0, W, H);
+                }
+
             } else if (tpl === 'volunteer') {
                 // 溫暖志工／送餐員橘暖背景
                 const bg = context.createLinearGradient(0, 0, 0, H);
@@ -1677,11 +1719,25 @@
         // 事件綁定：版型切換
         document.querySelectorAll('.template-btn').forEach(btn => {
             btn.addEventListener('click', () => {
+                const prevTemplate = state.template;
                 document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
                 state.template = btn.dataset.template;
                 state.customImage = null;
                 document.getElementById('custom-img-status').classList.add('hidden');
+
+                // 2027 羊年快快底圖本身已包含快快與右上角 FCTS 標誌，自動隱藏疊加快快以免遮擋
+                if (state.template === 'sheepyear2027') {
+                    state.showKuaiKuai = false;
+                } else if (prevTemplate === 'sheepyear2027') {
+                    state.showKuaiKuai = true;
+                }
+                const toggleKk = document.getElementById('toggle-kuaikuai');
+                if (toggleKk) {
+                    toggleKk.checked = state.showKuaiKuai;
+                    document.getElementById('kuaikuai-sliders').classList.toggle('opacity-40', !state.showKuaiKuai);
+                }
+
                 renderCard();
             });
         });
