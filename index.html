@@ -336,6 +336,19 @@
 
                     <div id="kuaikuai-sliders" class="space-y-2.5">
                         <div>
+                            <label class="block text-xs font-bold text-stone-700 mb-1.5">快快造型</label>
+                            <div class="grid grid-cols-2 gap-1.5 bg-amber-50 p-1 rounded-xl border border-amber-200/70">
+                                <button type="button" class="kk-style-btn active text-xs py-2 px-2 rounded-lg font-bold bg-white shadow-sm text-fcts-darkRed transition cursor-pointer flex items-center justify-center gap-1.5" data-kk-style="normal">
+                                    <span>🧡</span>
+                                    <span>一般快快</span>
+                                </button>
+                                <button type="button" class="kk-style-btn text-xs py-2 px-2 rounded-lg font-medium text-stone-600 hover:text-fcts-darkRed transition cursor-pointer flex items-center justify-center gap-1.5" data-kk-style="sheep">
+                                    <span>🐑</span>
+                                    <span>羊年快快</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
                             <div class="flex justify-between items-center mb-0.5">
                                 <label for="kuaikuai-scale" class="text-xs font-bold text-stone-700">快快大小</label>
                                 <span id="kuaikuai-scale-val" class="text-xs font-bold text-fcts-red">100%</span>
@@ -543,8 +556,9 @@
             personScale: 100, // %
             personOffsetX: 0, // %
             personOffsetY: 0, // %
-            // 「快快」最上圖層設定
+            // 「快快」圖層設定
             showKuaiKuai: true,
+            kuaiKuaiStyle: 'normal', // 'normal' | 'sheep'
             kuaiKuaiScale: 100, // %
             kuaiKuaiOffsetX: 0, // %
             kuaiKuaiOffsetY: 0  // %
@@ -566,13 +580,15 @@
             context.closePath();
         }
 
-        // 載入官方圖檔資源（fctslogo.png、kuaikuai.png 與羊年快快底圖）
+        // 載入官方圖檔資源（fctslogo.png、kuaikuai.png、kuaikuai_sheep.png 與羊年快快底圖）
         const assets = {
             logo: new Image(),
             kuaiKuai: new Image(),
+            kuaiKuaiSheep: new Image(),
             sheepYear2027: new Image(),
             logoReady: false,
             kuaiKuaiReady: false,
+            kuaiKuaiSheepReady: false,
             sheepYear2027Ready: false
         };
         assets.logo.onload = () => {
@@ -583,12 +599,17 @@
             assets.kuaiKuaiReady = true;
             renderCard();
         };
+        assets.kuaiKuaiSheep.onload = () => {
+            assets.kuaiKuaiSheepReady = true;
+            if (state.kuaiKuaiStyle === 'sheep') renderCard();
+        };
         assets.sheepYear2027.onload = () => {
             assets.sheepYear2027Ready = true;
             if (state.template === 'sheepyear2027') renderCard();
         };
         assets.logo.src = 'fctslogo.png';
         assets.kuaiKuai.src = 'kuaikuai.png';
+        assets.kuaiKuaiSheep.src = 'kuaikuai_sheep.png';
         assets.sheepYear2027.src = 'kuaikuai_sheep_hat_2027.jpg';
 
         // 繪製 FCTS 愛心徽章（優先使用官方 fctslogo.png，未載入時使用向量備援）
@@ -660,19 +681,24 @@
             context.restore();
         }
 
-        // 繪製可愛 Q 版快快（優先使用官方 kuaikuai.png，未載入時使用向量備援）
+        // 繪製可愛 Q 版快快（依造型選擇 kuaikuai.png 或 kuaikuai_sheep.png，未載入時使用向量備援）
         function drawKuaiKuai(context, cx, cy, scale = 1, pose = 'normal') {
-            if (assets.kuaiKuaiReady && assets.kuaiKuai.naturalWidth > 0) {
+            const useSheep = state.kuaiKuaiStyle === 'sheep' && assets.kuaiKuaiSheepReady && assets.kuaiKuaiSheep.naturalWidth > 0;
+            const kkImg = useSheep
+                ? assets.kuaiKuaiSheep
+                : (assets.kuaiKuaiReady && assets.kuaiKuai.naturalWidth > 0 ? assets.kuaiKuai : null);
+
+            if (kkImg) {
                 context.save();
                 context.translate(cx, cy);
                 context.shadowColor = 'rgba(0, 0, 0, 0.24)';
                 context.shadowBlur = 18;
                 context.shadowOffsetY = 10;
                 const drawSize = 355 * scale;
-                const aspect = assets.kuaiKuai.naturalWidth / assets.kuaiKuai.naturalHeight;
+                const aspect = kkImg.naturalWidth / kkImg.naturalHeight;
                 const drawW = aspect >= 1 ? drawSize : drawSize * aspect;
                 const drawH = aspect >= 1 ? drawSize / aspect : drawSize;
-                context.drawImage(assets.kuaiKuai, -drawW / 2, -drawH / 2 - 12 * scale, drawW, drawH);
+                context.drawImage(kkImg, -drawW / 2, -drawH / 2 - 12 * scale, drawW, drawH);
                 context.restore();
                 return;
             }
@@ -2017,6 +2043,29 @@
             state.showKuaiKuai = e.target.checked;
             document.getElementById('kuaikuai-sliders').classList.toggle('opacity-40', !state.showKuaiKuai);
             renderCard();
+        });
+        document.querySelectorAll('.kk-style-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.kuaiKuaiStyle = btn.dataset.kkStyle;
+                document.querySelectorAll('.kk-style-btn').forEach(b => {
+                    b.classList.remove('active', 'font-bold', 'bg-white', 'shadow-sm', 'text-fcts-darkRed');
+                    b.classList.add('font-medium', 'text-stone-600');
+                });
+                btn.classList.add('active', 'font-bold', 'bg-white', 'shadow-sm', 'text-fcts-darkRed');
+                btn.classList.remove('font-medium', 'text-stone-600');
+
+                // 切換造型時若目前隱藏快快，自動開啟顯示方便立即預覽
+                if (!state.showKuaiKuai) {
+                    state.showKuaiKuai = true;
+                    document.getElementById('toggle-kuaikuai').checked = true;
+                    document.getElementById('kuaikuai-sliders').classList.remove('opacity-40');
+                }
+                renderCard();
+                showToast(
+                    state.kuaiKuaiStyle === 'sheep' ? '已切換為「羊年快快」造型！' : '已切換為「一般快快」造型！',
+                    state.kuaiKuaiStyle === 'sheep' ? '🐑' : '🧡'
+                );
+            });
         });
         document.getElementById('kuaikuai-scale').addEventListener('input', (e) => {
             state.kuaiKuaiScale = Number(e.target.value);
