@@ -216,6 +216,37 @@
                         <span class="truncate mr-2">已套用自訂底圖</span>
                         <button type="button" id="clear-custom-img" class="text-emerald-900 font-bold underline whitespace-nowrap cursor-pointer">恢復預設主題</button>
                     </div>
+
+                    <!-- 底圖縮放與位置調整（適用自訂底圖與圖片型主題底圖） -->
+                    <div id="bg-adjust-controls" class="hidden mt-3 pt-3 border-t border-amber-100 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-stone-700">底圖調整（大小與位置）</span>
+                            <button type="button" id="reset-bg-pos-btn" class="text-[11px] font-medium text-stone-500 hover:text-fcts-red underline cursor-pointer">重設底圖</button>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-center mb-0.5">
+                                <label for="bg-scale" class="text-xs text-stone-600">底圖縮放</label>
+                                <span id="bg-scale-val" class="text-xs font-bold text-fcts-red">100%</span>
+                            </div>
+                            <input type="range" id="bg-scale" min="50" max="220" value="100" class="w-full cursor-pointer">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <div class="flex justify-between items-center mb-0.5">
+                                    <label for="bg-x" class="text-xs text-stone-600">左右位置</label>
+                                    <span id="bg-x-val" class="text-xs font-bold text-fcts-red">0%</span>
+                                </div>
+                                <input type="range" id="bg-x" min="-45" max="45" value="0" class="w-full cursor-pointer">
+                            </div>
+                            <div>
+                                <div class="flex justify-between items-center mb-0.5">
+                                    <label for="bg-y" class="text-xs text-stone-600">上下位置</label>
+                                    <span id="bg-y-val" class="text-xs font-bold text-fcts-red">0%</span>
+                                </div>
+                                <input type="range" id="bg-y" min="-45" max="45" value="0" class="w-full cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- 2. 上傳人物圖片與去背 -->
@@ -545,6 +576,9 @@
             showTextBg: true,
             showBadge: true,
             customImage: null,
+            bgScale: 100, // %
+            bgOffsetX: 0, // %
+            bgOffsetY: 0, // %
             particlesEnabled: true,
             // 人物照片與去背設定
             personOriginalCanvas: null,
@@ -1380,7 +1414,58 @@
             drawKuaiKuai(context, cx, cy, finalScale, base.pose);
         }
 
-        // 繪製背景版型主函式（圖層順序：底圖 → 人物照片 → 徽章 → 祝福文字 → 快快最上層）
+        // 輔助：依縮放與位移繪製底圖（等比例裁切填滿畫布，並支援縮小或移動）
+        function drawImageCoverTransformed(context, img, W, H) {
+            const iw = img.naturalWidth || img.width;
+            const ih = img.naturalHeight || img.height;
+            if (!iw || !ih) return;
+
+            // 底色墊底，避免縮小或拖移超過邊界時露出空白
+            const bgGrad = context.createLinearGradient(0, 0, 0, H);
+            bgGrad.addColorStop(0, '#8F161D');
+            bgGrad.addColorStop(0.55, '#C8232C');
+            bgGrad.addColorStop(1, '#E86A33');
+            context.fillStyle = bgGrad;
+            context.fillRect(0, 0, W, H);
+
+            const baseScale = Math.max(W / iw, H / ih);
+            const finalScale = baseScale * (Number(state.bgScale) / 100);
+            const drawW = iw * finalScale;
+            const drawH = ih * finalScale;
+            const cx = W / 2 + (Number(state.bgOffsetX) / 100) * W;
+            const cy = H / 2 + (Number(state.bgOffsetY) / 100) * H;
+            context.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+        }
+
+        // 輔助：控制「底圖調整」滑桿面板顯示時機（自訂底圖或 2027 羊年快快插圖底圖）
+        function updateBgAdjustVisibility() {
+            const panel = document.getElementById('bg-adjust-controls');
+            if (!panel) return;
+            const show = Boolean(state.customImage) || state.template === 'sheepyear2027';
+            panel.classList.toggle('hidden', !show);
+        }
+
+        // 輔助：重設底圖縮放與位置
+        function resetBgTransform(shouldRender = false) {
+            state.bgScale = 100;
+            state.bgOffsetX = 0;
+            state.bgOffsetY = 0;
+            const s = document.getElementById('bg-scale');
+            const x = document.getElementById('bg-x');
+            const y = document.getElementById('bg-y');
+            if (s) s.value = 100;
+            if (x) x.value = 0;
+            if (y) y.value = 0;
+            const sv = document.getElementById('bg-scale-val');
+            const xv = document.getElementById('bg-x-val');
+            const yv = document.getElementById('bg-y-val');
+            if (sv) sv.textContent = '100%';
+            if (xv) xv.textContent = '0%';
+            if (yv) yv.textContent = '0%';
+            if (shouldRender) renderCard();
+        }
+
+        // 繪製背景版型主函式（圖層順序：底圖 → 人物照片 → 徽章 → 快快 → 祝福文字最上層）
         function renderCard() {
             const isSquare = state.template === 'square2027' && !state.customImage;
             const W = 900;
@@ -1402,22 +1487,7 @@
 
             // 圖層 1：主題底圖或自訂底圖
             if (state.customImage) {
-                const img = state.customImage;
-                const imgRatio = img.width / img.height;
-                const canvasRatio = W / H;
-                let drawW, drawH, offsetX, offsetY;
-                if (imgRatio > canvasRatio) {
-                    drawH = H;
-                    drawW = H * imgRatio;
-                    offsetX = -(drawW - W) / 2;
-                    offsetY = 0;
-                } else {
-                    drawW = W;
-                    drawH = W / imgRatio;
-                    offsetX = 0;
-                    offsetY = -(drawH - H) / 2;
-                }
-                ctx.drawImage(img, offsetX, offsetY, drawW, drawH);
+                drawImageCoverTransformed(ctx, state.customImage, W, H);
             } else {
                 drawTemplateArtwork(ctx, W, H, state.template);
             }
@@ -1585,24 +1655,9 @@
                 drawPiggyBank(context, 240, 690, 1.35);
 
             } else if (tpl === 'sheepyear2027') {
-                // 2027 羊年快快插圖底圖（等比例裁切填滿畫布）
+                // 2027 羊年快快插圖底圖（支援縮放與上下左右位置調整）
                 if (assets.sheepYear2027Ready && assets.sheepYear2027.naturalWidth > 0) {
-                    const img = assets.sheepYear2027;
-                    const imgRatio = img.naturalWidth / img.naturalHeight;
-                    const canvasRatio = W / H;
-                    let drawW, drawH, offsetX, offsetY;
-                    if (imgRatio > canvasRatio) {
-                        drawH = H;
-                        drawW = H * imgRatio;
-                        offsetX = -(drawW - W) / 2;
-                        offsetY = 0;
-                    } else {
-                        drawW = W;
-                        drawH = W / imgRatio;
-                        offsetX = 0;
-                        offsetY = -(drawH - H) / 2;
-                    }
-                    context.drawImage(img, offsetX, offsetY, drawW, drawH);
+                    drawImageCoverTransformed(context, assets.sheepYear2027, W, H);
                 } else {
                     const bg = context.createLinearGradient(0, 0, 0, H);
                     bg.addColorStop(0, '#8F161D');
@@ -1751,6 +1806,8 @@
                 state.template = btn.dataset.template;
                 state.customImage = null;
                 document.getElementById('custom-img-status').classList.add('hidden');
+                resetBgTransform(false);
+                updateBgAdjustVisibility();
 
                 // 2027 羊年快快底圖本身已包含快快與右上角 FCTS 標誌，自動隱藏疊加快快以免遮擋
                 if (state.template === 'sheepyear2027') {
@@ -1777,9 +1834,11 @@
                 const img = new Image();
                 img.onload = () => {
                     state.customImage = img;
+                    resetBgTransform(false);
+                    updateBgAdjustVisibility();
                     document.querySelectorAll('.template-btn').forEach(b => b.classList.remove('active'));
                     document.getElementById('custom-img-status').classList.remove('hidden');
-                    showToast('已成功上傳自訂背景圖！', '🖼️');
+                    showToast('已成功上傳自訂背景圖！可用下方滑桿調整大小與位置', '🖼️');
                     renderCard();
                 };
                 img.src = ev.target.result;
@@ -1791,8 +1850,31 @@
             state.customImage = null;
             document.getElementById('upload-bg-input').value = '';
             document.getElementById('custom-img-status').classList.add('hidden');
+            resetBgTransform(false);
+            updateBgAdjustVisibility();
             document.querySelector(`.template-btn[data-template="${state.template}"]`)?.classList.add('active');
             renderCard();
+        });
+
+        // 底圖縮放與位置滑桿事件
+        document.getElementById('bg-scale').addEventListener('input', (e) => {
+            state.bgScale = Number(e.target.value);
+            document.getElementById('bg-scale-val').textContent = `${e.target.value}%`;
+            renderCard();
+        });
+        document.getElementById('bg-x').addEventListener('input', (e) => {
+            state.bgOffsetX = Number(e.target.value);
+            document.getElementById('bg-x-val').textContent = `${e.target.value}%`;
+            renderCard();
+        });
+        document.getElementById('bg-y').addEventListener('input', (e) => {
+            state.bgOffsetY = Number(e.target.value);
+            document.getElementById('bg-y-val').textContent = `${e.target.value}%`;
+            renderCard();
+        });
+        document.getElementById('reset-bg-pos-btn').addEventListener('click', () => {
+            resetBgTransform(true);
+            showToast('已重設底圖大小與位置', '🔄');
         });
 
         // 輸入框即時更新
